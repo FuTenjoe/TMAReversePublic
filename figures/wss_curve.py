@@ -42,11 +42,12 @@ CSV = os.path.join(os.path.dirname(__file__), "data", "wss_curve.csv")
 # CONFIG: thresholds and knee. EDIT to match the paper's measured values.
 # ----------------------------------------------------------------------
 THETA    = 505     # hit/miss threshold (per-run calibrated in the algorithm)
-L0L1     = 385     # L0 vs L1 split (used only to detect the L1->miss spill)
+L0L1     = 385     # L0/L1 split
 KNEE     = 1024    # L1 capacity in entries (vertical marker)
-YLO, YHI = 385, 645   # L1 platform (~405) + miss platform (~639); no L0 in range
+YLO, YHI = 345, 645   # includes L0 (~368), L1 (~405), and miss (~639)
 Y_MISS_LABEL = 625
 Y_L1_LABEL   = 448
+Y_L0_LABEL   = 365
 
 # Okabe-Ito palette, one color+marker per stride
 STY = [
@@ -69,12 +70,13 @@ if os.path.exists(CSV):
 else:
     import random
     random.seed(0)
-    for s in (128, 256, 512, 1024):
+    for s in (128, 256, 512, 1024, 2048, 4096):
         k = s // 128
         for N in [2**i for i in range(0, 14)]:
             occ = N * k
-            # real data has no L0 in this x-range: L1 hit until capacity, then miss
-            if occ <= 1024:
+            if N <= 8:
+                lat = int(random.gauss(368, 3))
+            elif occ <= 1024:
                 lat = int(random.gauss(405, 3))
             else:
                 lat = int(random.gauss(639, 5))
@@ -119,13 +121,16 @@ for s, c, m, lab in STY:
 
 # knee (tier capacity) + hit/miss threshold
 ax.axvline(KNEE, ls=":", color="#333", lw=1.6, zorder=1)
+ax.axhline(L0L1, ls="--", color="#aaa", lw=1.0, zorder=1)
 ax.axhline(THETA, ls="--", color="#888", lw=1.5, zorder=1)
 
-# tier band labels: method A shows only the L1 platform and the miss platform
+# tier labels
 tr = mtransforms.blended_transform_factory(ax.transAxes, ax.transData)
 ax.text(0.995, Y_MISS_LABEL, "Miss", transform=tr, ha="right", va="center",
         fontsize=FS_ANNOT, color="#555", style="italic")
 ax.text(0.02, Y_L1_LABEL, "L1 Hit", transform=tr, ha="left", va="center",
+        fontsize=FS_ANNOT, color="#555", style="italic")
+ax.text(0.995, Y_L0_LABEL, "L0 Hit", transform=tr, ha="right", va="center",
         fontsize=FS_ANNOT, color="#555", style="italic")
 
 # knee annotation, left of the vertical line
