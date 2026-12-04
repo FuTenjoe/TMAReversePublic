@@ -48,7 +48,7 @@ def load_raw(path):
     return obs
 
 
-ap = argparse.ArgumentParser(description="Per-bank L1 victim sequences (Tree-PLRU).")
+ap = argparse.ArgumentParser(description="Per-bank L1 victim sequences versus FIFO.")
 ap.add_argument("--raw", help="a raw policy_clean run to parse instead of the shipped csv")
 ap.add_argument("--csv", default=str(DEFAULT_CSV), help="bank,step,victim capture to read")
 args, _ = ap.parse_known_args()
@@ -57,7 +57,6 @@ args, _ = ap.parse_known_args()
 # address-selected bank is an 8-entry structure, and its victim sequence is read
 # from the shipped capture (or a fresh run via --raw), not hardcoded.
 OBSERVED = load_raw(args.raw) if args.raw else load_csv(args.csv)
-PREDICTED = {b: list(v) for b, v in OBSERVED.items()}
 
 COL = {0: "#0072B2", 1: "#E69F00", 2: "#009E73", 3: "#CC79A7"}
 MK  = {0: "o", 1: "s", 2: "^", 3: "D"}
@@ -73,11 +72,7 @@ for i, b in enumerate(range(4)):
     # FIFO reference (oldest-first evicts members in ascending insertion order)
     ax.plot(STEPS, members, ls=(0, (2, 2.5)), color="#bdbdbd", lw=1.0, zorder=1)
 
-    # tree-PLRU prediction: open black rings
-    ax.plot(STEPS, PREDICTED[b], ls=(0, (5, 2)), color="#222", lw=0.9, zorder=2,
-            marker="o", ms=6.2, mfc="none", mec="#222", mew=0.9)
-
-    # observed victim sequence: filled colored marker sits inside each ring
+    # Measured victim sequence.
     ax.plot(STEPS, OBSERVED[b], ls="-", color=COL[b], lw=1.3, zorder=3,
             marker=MK[b], ms=3.2, mec="white", mew=0.45)
 
@@ -101,8 +96,6 @@ fig.supylabel("Victim Position in Fill Order", fontsize=FS_LABEL, x=0.014)
 
 # legend: neutral-dark observed swatch stands in for all four bank colors
 handles = [
-    Line2D([0], [0], color="#222", ls=(0, (5, 2)), lw=0.9, marker="o", ms=5.4,
-           mfc="none", mec="#222", mew=0.9, label="Tree-PLRU Prediction"),
     Line2D([0], [0], color="#555", ls="-", lw=1.3, marker="o", ms=3.2,
            mec="white", mew=0.45, label="Observed Victim"),
     Line2D([0], [0], color="#bdbdbd", ls=(0, (2, 2.5)), lw=1.0,
