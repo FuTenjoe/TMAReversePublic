@@ -59,26 +59,17 @@ STY = [
 ]
 
 # ----------------------------------------------------------------------
-# Load data (synthetic fallback so the script runs without the CSV).
+# Load data. wss_curve.csv is produced by microbench/l1_capacity/wss_curve.cu and
+# shipped with the repo; it is required, so a missing file is a hard error rather
+# than a silent synthetic stand-in.
 # ----------------------------------------------------------------------
+if not os.path.exists(CSV):
+    raise SystemExit(
+        f"missing {CSV}; regenerate it by running microbench/l1_capacity/wss_curve.cu")
 data = defaultdict(list)   # stride -> [(N, lat)]
-if os.path.exists(CSV):
-    with open(CSV) as f:
-        for r in csv.DictReader(f):
-            data[int(r["stride"])].append((int(r["N"]), int(r["lat"])))
-else:
-    import random
-    random.seed(0)
-    for s in (128, 256, 512, 1024):
-        k = s // 128
-        for N in [2**i for i in range(0, 14)]:
-            occ = N * k
-            # real data has no L0 in this x-range: L1 hit until capacity, then miss
-            if occ <= 1024:
-                lat = int(random.gauss(405, 3))
-            else:
-                lat = int(random.gauss(639, 5))
-            data[s].append((N, lat))
+with open(CSV) as f:
+    for r in csv.DictReader(f):
+        data[int(r["stride"])].append((int(r["N"]), int(r["lat"])))
 for s in data:
     data[s].sort()
 
