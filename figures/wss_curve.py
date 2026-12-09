@@ -6,6 +6,11 @@ tier and jumps when it spills. Plotting normalized occupancy (N x stride/128) on
 a log2 axis collapses all six stride sweeps onto a single knee at the tier
 capacity -- the signature of a fixed-capacity structure.
 
+This view is scoped to the L1 capacity knee and the L1->miss spill. The capture
+also records L0-tier hits for the largest strides at tiny working sets; those are
+characterized in the dedicated L0 figures (tier_hist.py, l0_assoc.py) and are
+excluded here, so the plotted samples stay within the displayed tier range.
+
 HPCA/IEEE style: single-column width, embedded fonts, all tier thresholds and
 label positions centralized in CONFIG so the figure never drifts from the data.
 """
@@ -42,9 +47,9 @@ CSV = os.path.join(os.path.dirname(__file__), "data", "wss_curve.csv")
 # CONFIG: thresholds and knee. EDIT to match the paper's measured values.
 # ----------------------------------------------------------------------
 THETA    = 505     # hit/miss threshold (per-run calibrated in the algorithm)
-L0L1     = 385     # L0 vs L1 split (used only to detect the L1->miss spill)
+L0L1     = 385     # L0/L1 split; also the latency floor of this L1->miss view
 KNEE     = 1024    # L1 capacity in entries (vertical marker)
-YLO, YHI = 385, 645   # L1 platform (~405) + miss platform (~639); no L0 in range
+YLO, YHI = 385, 645   # zoom on the L1 (~405) and miss (~639) platforms; L0 shown elsewhere
 Y_MISS_LABEL = 625
 Y_L1_LABEL   = 448
 
@@ -70,8 +75,12 @@ data = defaultdict(list)   # stride -> [(N, lat)]
 with open(CSV) as f:
     for r in csv.DictReader(f):
         data[int(r["stride"])].append((int(r["N"]), int(r["lat"])))
+# Keep only the L1 and miss tiers this figure displays. The capture also holds a
+# few L0-tier hits (~364-368 cyc) for the largest strides at tiny working sets;
+# they belong to the dedicated L0 figures (tier_hist.py, l0_assoc.py), so drop them
+# here rather than let the y-range clip them silently.
 for s in data:
-    data[s].sort()
+    data[s] = sorted((N, lat) for N, lat in data[s] if lat >= L0L1)
 
 
 def band(l):
